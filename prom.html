@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>💖 Secret Promposal 💖</title>
+
+<style>
+body {
+    font-family: "Comic Sans MS", cursive;
+    background: linear-gradient(to bottom right, #ffc0cb, #ff69b4);
+    text-align: center;
+    padding: 200px;
+}
+
+.box {
+    background: white;
+    border-radius: 20px;
+    padding: 20px;
+    max-width: 500px;
+    margin: auto;
+}
+
+button {
+    background: hotpink;
+    color: white;
+    border: none;
+    padding: 10px;
+    margin: 5px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.hidden {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<h1>💖 Secret Promposal 💖 </h1>
+
+<div class="box">
+
+<!-- SETUP -->
+<div id="setup">
+    <input id="nameInput" placeholder="Enter name">
+    <button onclick="addName()">Add</button>
+
+    <ul id="nameList"></ul>
+
+    <button onclick="startGame()">Start 💌</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hidden">
+    <h2 id="playerName"></h2>
+    <button onclick="reveal()">Reveal 💖</button>
+    <p id="result"></p>
+    <button onclick="nextPlayer()">Next ➡️</button>
+</div>
+
+<!-- END -->
+<div id="end" class="hidden">
+    <h2>All done 💖</h2>
+    <button onclick="downloadResults()">Download Matches 📥</button>
+</div>
+
+</div>
+
+<script>
+    let names = [];
+    let matches = {};
+    let forcedMatches = {};
+    let index = 0;
+    let revealed = false;
+    
+    // 🔐 prevent spam trigger
+    let adminActive = false;
+    
+    // Add names
+    function addName() {
+        let input = document.getElementById("nameInput");
+        let name = input.value.trim();
+        if (name && !names.includes(name)) {
+            names.push(name);
+            let li = document.createElement("li");
+            li.textContent = name;
+            document.getElementById("nameList").appendChild(li);
+            input.value = "";
+        }
+    }
+    
+    // Shuffle
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            let j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+    
+    // Generate matches with constraints
+    function generateMatches() {
+        let success = false;
+    
+        while (!success) {
+            let receivers = [...names];
+            shuffle(receivers);
+    
+            let tempMatches = {};
+            success = true;
+    
+            for (let i = 0; i < names.length; i++) {
+                if (names[i] === receivers[i]) {
+                    success = false;
+                    break;
+                }
+                tempMatches[names[i]] = receivers[i];
+            }
+    
+            for (let giver in forcedMatches) {
+                if (tempMatches[giver] !== forcedMatches[giver]) {
+                    success = false;
+                    break;
+                }
+            }
+    
+            if (success) matches = tempMatches;
+        }
+    }
+    
+    // Start
+    function startGame() {
+        if (names.length < 2) {
+            alert("Need at least 2 people!");
+            return;
+        }
+    
+        generateMatches();
+    
+        document.getElementById("setup").classList.add("hidden");
+        document.getElementById("game").classList.remove("hidden");
+    
+        index = 0;
+        showPlayer();
+    }
+    
+    // Show player
+    function showPlayer() {
+        revealed = false;
+        document.getElementById("result").textContent = "";
+        document.getElementById("playerName").textContent = names[index];
+    }
+    
+    // Reveal
+    function reveal() {
+        if (!revealed) {
+            let person = names[index];
+            document.getElementById("result").textContent =
+                "💌 You got: " + matches[person];
+            revealed = true;
+        }
+    }
+    
+    // Next
+    function nextPlayer() {
+        if (!revealed) {
+            alert("Reveal first!");
+            return;
+        }
+    
+        index++;
+    
+        if (index >= names.length) {
+            endGame();
+        } else {
+            showPlayer();
+        }
+    }
+    
+    // 🔥 END GAME (no display, only download)
+    function endGame() {
+        document.getElementById("game").classList.add("hidden");
+        document.getElementById("end").classList.remove("hidden");
+    }
+    
+    // 📥 DOWNLOAD FILE
+    function downloadResults() {
+        let text = "Secret Promposal Matches 💖\n\n";
+    
+        for (let name in matches) {
+            text += `${name} -> ${matches[name]}\n`;
+        }
+    
+        let blob = new Blob([text], { type: "text/plain" });
+        let url = URL.createObjectURL(blob);
+    
+        let a = document.createElement("a");
+        a.href = url;
+        a.download = "promposal_matches.txt";
+        a.click();
+    
+        URL.revokeObjectURL(url);
+    }
+    
+    // 🔐 ADMIN SHORTCUT (fixed)
+    let keys = {};
+    
+    document.addEventListener("keydown", (e) => {
+        keys[e.key] = true;
+    
+        if (keys["6"] && keys["9"] && !adminActive) {
+            adminActive = true; // 🔥 lock
+    
+            setTimeout(() => {
+                alert("🧅 Shrek Admin Mode Activated 🧅");
+    
+                let giver = prompt("Who should be forced?");
+                let receiver = prompt("Who should they get?");
+    
+                if (
+                    names.includes(giver) &&
+                    names.includes(receiver) &&
+                    giver !== receiver
+                ) {
+                    forcedMatches[giver] = receiver;
+                    generateMatches();
+                    alert("Rig applied cleanly 😈");
+                } else {
+                    alert("Invalid input");
+                }
+            }, 50);
+        }
+    });
+    
+    document.addEventListener("keyup", (e) => {
+        delete keys[e.key];
+    
+        // 🔓 unlock when keys released
+        if (!keys["6"] && !keys["9"]) {
+            adminActive = false;
+        }
+    });
+    </script>
+    </body>
+</html>
+
